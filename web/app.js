@@ -70,7 +70,7 @@
   applyPrefs();
 
   // ---- library ----
-  const TABS = [['library', 'To read'], ['fav', 'Favourites'], ['archive', 'Archive'], ['tags', 'Tags'], ['highlights', 'Highlights']];
+  const TABS = [['library', 'To read'], ['fav', 'Favourites'], ['archive', 'Archive'], ['highlights', 'Highlights']];
   let tab = 'library';
   let query = '';
   let searching = false;
@@ -157,16 +157,12 @@
     library: ['Nothing to read yet', Store.native ? 'Share a link from any app and choose Stash, or tap + to paste one.' : 'Paste a link with the + button, or save from your phone or the browser extension.'],
     fav: ['No favourites yet', 'Tap the star on anything worth coming back to.'],
     archive: ['Archive is empty', 'Finished pieces go here when you archive them.'],
-    tags: ['No tags yet', 'Tap the small tag under anything you’ve saved to put it in a tag, such as a project or a subject.'],
     tag: ['Nothing has this tag yet', 'Tap the small tag under anything you’ve saved to add it.'],
     highlights: ['No highlights yet', 'Select text while reading, then choose Highlight.'],
   };
   function listBody() {
     const q = query.trim().toLowerCase();
-    if (tab === 'tags' && !tagId && !q) {
-      const all = tags(); const saved = items();
-      if (all.length) return h('div', {}, all.map((t) => h('button', { class: 'tagrow', onclick: () => go(`tag/${t.id}`) }, h('span', {}, t.name), h('span', { class: 'n' }, String(saved.filter((r) => r[`tag:${t.id}`]).length)))));
-    } else if (tab === 'highlights') {
+    if (tab === 'highlights' && !tagId) {
       const all = highlights().filter((x) => Store.records.get(x.item_id) && !Store.records.get(x.item_id).deleted)
         .filter((x) => !q || `${x.quote} ${x.note || ''} ${titleOf(Store.records.get(x.item_id))}`.toLowerCase().includes(q)).sort((a, b) => b.created_at - a.created_at);
       if (all.length) return h('div', {}, all.map((x) => h('button', { class: 'hl', onclick: () => go(`item/${x.item_id}/${x.id}`) }, h('q', {}, x.shown || x.quote), x.note ? h('p', { class: 'own' }, x.note) : null, h('div', { class: 'from' }, titleOf(Store.records.get(x.item_id))))));
@@ -185,16 +181,17 @@
     if (tagId && (tag ? tag.deleted : Store.records.size && Store.state.sync === 'idle')) { go(''); return; }
     const body = h('div', {}, listBody());
     listEl = body;
-    const search = h('input', { class: 'field', type: 'search', placeholder: 'Search your library', 'aria-label': 'Search your library', oninput: (e) => { query = e.target.value; listEl.replaceChildren(listBody()); } });
+    const search = h('input', { class: 'field', type: 'search', placeholder: tag ? `Search in ${tag.name}` : 'Search your library', 'aria-label': 'Search your library', oninput: (e) => { query = e.target.value; listEl.replaceChildren(listBody()); } });
     search.value = query;
     const st = Store.state;
     app.replaceChildren(h('div', { class: 'shell' },
       h('header', { class: 'top' }, h('h1', {}, 'Stash'),
         iconBtn('search', 'Search', () => { searching = !searching; if (!searching) query = ''; draw(); if (searching) app.querySelector('input[type=search]').focus(); }, searching),
         iconBtn('plus', 'Add a link', addSheet), iconBtn('gear', 'Settings', settings)),
-      h('nav', { class: 'tabs', role: 'tablist' }, TABS.map(([k, label]) => h('button', { role: 'tab', 'aria-selected': String(tab === k), onclick: () => { tab = k; if (tagId) { scrolls[''] = 0; go(''); } else { draw(); scrollTo(0, 0); } } }, label))),
-      tag ? h('div', { class: 'taghead' }, iconBtn('back', 'All tags', () => (cameFromList ? history.back() : go(''))), h('h2', {}, tag.name), iconBtn('more', 'Edit tag', () => editTag(tag))) : null,
+      tag ? h('div', { class: 'taghead' }, iconBtn('back', 'Back', () => (cameFromList ? history.back() : go(''))), h('h2', {}, tag.name), iconBtn('more', 'Edit tag', () => editTag(tag)))
+        : h('nav', { class: 'tabs', role: 'tablist' }, TABS.map(([k, label]) => h('button', { role: 'tab', 'aria-selected': String(tab === k), onclick: () => { tab = k; draw(); scrollTo(0, 0); } }, label))),
       searching ? h('div', { class: 'bar' }, search) : null,
+      searching && !tag && tags().length ? h('div', { class: 'chips', role: 'group', 'aria-label': 'Tags' }, tags().map((t) => h('button', { onclick: () => go(`tag/${t.id}`) }, icon('tag'), h('span', {}, t.name)))) : null,
       st.error ? h('div', { class: 'notice' }, st.error) : null,
       body));
   }
@@ -314,7 +311,6 @@
   function drawTools(r) {
     return h('div', { class: 'tools' }, iconBtn('back', 'Back', () => cameFromList ? history.back() : go(listPath)), h('span', { class: 'gap' }),
       iconBtn('type', 'Text size and theme', looks),
-      h('button', { class: `icon small${tagsOf(r).length ? ' on' : ''}`, 'aria-label': 'Tags', title: 'Tags', onclick: () => tagSheet(r.id) }, icon('tag')),
       iconBtn('star', r.fav ? 'Remove favourite' : 'Favourite', () => flip(r, 'fav'), r.fav),
       iconBtn('archive', r.archived ? 'Move back to To read' : 'Archive', () => { const was = r.archived; flip(r, 'archived', 'Archived', 'Moved to To read'); if (!was) go(listPath); }, r.archived),
       iconBtn('more', 'More', () => more(r)));
@@ -323,6 +319,7 @@
     const act = (label, cls, f) => h('button', { class: `btn ${cls}`, onclick: () => { d.close(); f(); } }, label);
     const d = sheet(titleOf(r), h('div', { class: 'actions' },
       r.url ? h('a', { class: 'btn quiet', href: r.url, target: '_blank', rel: 'noopener noreferrer' }, 'Open original') : null,
+      act('Tags', 'quiet', () => tagSheet(r.id)),
       r.url ? act('Fetch again', 'quiet', () => { Store.extract(r.id); toast('Fetching the article again'); }) : null,
       highlights(r.id).length || r.note ? act('Copy highlights and notes', 'quiet', () => copyNotes(r)) : null,
       act('Delete', 'bad', () => { Store.update(r.id, { deleted: 1 }); go(listPath); toast('Deleted', () => Store.update(r.id, { deleted: 0 })); })));
@@ -385,7 +382,7 @@
     if (!r) return;
     open.tools.replaceChildren(...drawTools(r).childNodes); open.tools.className = 'tools';
     const parts = [r.author, r.site || hostOf(r), r.published && !Number.isNaN(Date.parse(r.published)) ? new Date(r.published).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : '', minutes(r)].filter(Boolean);
-    open.head.replaceChildren(r.kind === 'tweet' ? '' : h('h1', {}, titleOf(r)), h('div', { class: 'm' }, r.url ? h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, parts.join(', ') || r.url) : parts.join(', ')), ...(tagsOf(r).length ? [tagButton(r)] : []));
+    open.head.replaceChildren(r.kind === 'tweet' ? '' : h('h1', {}, titleOf(r)), h('div', { class: 'm' }, r.url ? h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, parts.join(', ') || r.url) : parts.join(', ')), tagButton(r));
     if (document.activeElement !== open.note && open.note.value !== (r.note || '')) open.note.value = r.note || '';
   }
   function leaveReader() {
@@ -453,7 +450,7 @@
     last = path;
     document.querySelectorAll('dialog').forEach((d) => d.close());
     if (kind === 'item' && id) { drawReader(id, focus); return; }
-    tagId = kind === 'tag' ? id || '' : ''; if (tagId) tab = 'tags';
+    tagId = kind === 'tag' ? id || '' : '';
     if (opened) { scrolls[path] = 0; searching = false; query = ''; }
     listPath = tagId ? path : '';
     drawList(); scrollTo(0, scrolls[path] || 0);
