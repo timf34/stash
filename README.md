@@ -23,6 +23,7 @@ To use a Linux server instead of Cloudflare (Node 22.13+, behind HTTPS):
 
 - Sharing on Android writes the link to disk before the "Saved" card is drawn. Sending it and fetching the text happen afterwards, and are retried by Android until they work.
 - Every change carries a time per field, so edits made offline on two devices merge.
+- Each tag is a record of its own, and an item has one field per tag (`tag:<id>`), so tags added on two devices are both kept.
 - Pages are turned into articles on the phone, in the extension or in the web page, never on the server (the free plan allows very little computing per request).
 - An item's id is a hash of its tidied link, so saving the same thing twice gives one item. `web/core.js` and `UrlTools.java` must agree on that; `tests/urls.json` checks it.
 
