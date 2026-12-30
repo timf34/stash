@@ -91,6 +91,21 @@ public class StashTest {
         assertEquals(0, new java.io.File(a.getFilesDir(), "unsaved").listFiles().length);
     }
 
+    @Test public void theChosenColourIsThereFromTheStart() throws Exception {
+        MainActivity a = Robolectric.buildActivity(MainActivity.class, new Intent()).create().get();
+        a.new Bridge().look("black", "#000000", true);
+        a.new Bridge().look("cream", "not a colour", false);
+        assertEquals(0xFF000000, a.getWindow().getStatusBarColor());
+        MainActivity next = Robolectric.buildActivity(MainActivity.class, new Intent()).create().get(); // before any page has loaded
+        int bars = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        assertEquals(0xFF000000, next.getWindow().getStatusBarColor());
+        assertEquals("light icons on a dark bar", 0, next.getWindow().getDecorView().getSystemUiVisibility() & bars);
+        next.new Bridge().look("cream", "#f6ecd6", false);
+        assertEquals(0xFFF6ECD6, next.getWindow().getNavigationBarColor());
+        assertEquals("dark icons on a light bar", bars, next.getWindow().getDecorView().getSystemUiVisibility() & bars);
+        assertFalse(next.new Bridge().night());
+    }
+
     @Test public void plainTextIsKeptToo() throws Exception {
         lib.saveShared("A thought worth keeping", null);
         assertEquals("text", only(lib).getString("kind"));
