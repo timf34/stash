@@ -37,3 +37,7 @@ To use a Linux server instead of Cloudflare (Node 22.13+, behind HTTPS):
 
 Put your own signing key in `android/signing/` (`stash.jks` and `password.txt`) and keep it. Updates only install over the existing app when signed with that same key. Don't publish it.
 Raise `versionCode` in `android/AndroidManifest.xml` for each new build.
+
+## Licence
+
+MIT, see `LICENSE`. The files in `web/vendor/` keep their own: Readability (Apache 2.0), the Literata font (SIL Open Font License) and the QR code library (MIT).
