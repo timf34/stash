@@ -1,1 +1,1 @@
-{ "name": "Stash", "short_name": "Stash", "start_url": "/", "display": "standalone", "background_color": "#f6f8f7", "theme_color": "#f6f8f7", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
+{ "name": "Stash", "short_name": "Stash", "start_url": "/", "display": "standalone", "background_color": "#fbf7ee", "theme_color": "#fbf7ee", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }

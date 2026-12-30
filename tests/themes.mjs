@@ -37,7 +37,7 @@ try {
   await page.goto('http://localhost:8793'); await page.locator('.row').first().waitFor();
   const now = () => page.evaluate(() => document.documentElement.dataset.theme);
   const night = (v) => page.evaluate((d) => { window.dark = d; nativeNight(); }, v);
-  ok(await now() === 'mist', 'starts as before'); await night(true); ok(await now() === 'forest', 'and follows the phone into the dark'); await night(false);
+  ok(await now() === 'ivory', 'starts in Ivory'); await night(true); ok(await now() === 'forest', 'and follows the phone into the dark'); await night(false);
   await page.locator('.row .open').first().click(); await page.locator('.body p').first().waitFor();
   await page.getByLabel('Text size and theme').click();
   const tap = (n) => page.locator('dialog').getByRole('button', { name: n, exact: true }).click();
@@ -54,6 +54,8 @@ try {
   }
   await tap('Sepia'); await page.reload(); await page.locator('.body p').first().waitFor(); ok(await now() === 'sepia', 'the pick is kept');
   await page.evaluate(() => { location.hash = ''; }); await page.locator('.row').first().waitFor(); await page.screenshot({ path: join(shots, 'library-sepia.png') });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('light', 'mist'); }); await page.reload(); ok(await now() === 'mist', 'someone who picked Mist keeps it');
+  await page.evaluate(() => { localStorage.clear(); Look.set({ dark: 'ink', mode: 'dark' }); }); ok(await page.evaluate(() => localStorage.getItem('light') === null), 'picking a dark colour doesn’t fix the light one');
   await page.evaluate(() => { localStorage.setItem('theme', 'dark'); localStorage.removeItem('dark'); }); await page.reload(); ok(await now() === 'forest', 'a choice made in the old version still counts');
   ok(!errors.length, `no script errors ${errors.join(' | ')}`);
 } catch (e) { failed++; console.log('FAIL', e.message.slice(0, 900)); } finally { await browser.close(); server.kill(); }

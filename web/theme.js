@@ -1,7 +1,7 @@
 // Picks the colours before the first paint. The colours themselves are in style.css, one block per name.
 (() => {
-  const THEMES = {
-    light: [['mist', 'Mist'], ['ivory', 'Ivory'], ['cream', 'Cream'], ['sepia', 'Sepia'], ['blush', 'Blush'], ['newsprint', 'Newsprint']],
+  const THEMES = { // the first of each is what you get before picking
+    light: [['ivory', 'Ivory'], ['mist', 'Mist'], ['cream', 'Cream'], ['sepia', 'Sepia'], ['blush', 'Blush'], ['newsprint', 'Newsprint']],
     dark: [['forest', 'Forest'], ['charcoal', 'Charcoal'], ['coffee', 'Coffee'], ['midnight', 'Midnight'], ['ink', 'Ink'], ['black', 'Black']],
   };
   const root = document.documentElement;
@@ -23,7 +23,8 @@
   }
   function set(change) {
     Object.assign(look, change);
-    localStorage.setItem('theme', look.mode); localStorage.setItem('light', look.light); localStorage.setItem('dark', look.dark);
+    // Only what was picked is kept, so everything else can follow the defaults.
+    for (const [k, v] of Object.entries(change)) localStorage.setItem(k === 'mode' ? 'theme' : k, v);
     apply();
   }
   media.addEventListener('change', apply);
