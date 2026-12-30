@@ -131,6 +131,16 @@ public class StashTest {
         assertEquals(big.toString(), lib.content(id));
         for (JSONObject r : lib.contentToDownload()) assertNotEquals("not downloaded again", id, r.getString("id"));
 
+        // Tags travel like everything else
+        lib.apply(new JSONObject().put("type", "tag").put("id", "tag-" + tag).put("at", System.currentTimeMillis()).put("set", new JSONObject().put("name", "Opus 5").put("deleted", 0)));
+        lib.update(id, "tag:tag-" + tag, 1);
+        Net.sync(lib);
+        lib.connect(SERVER + "/", KEY); // a different address: everything is sent and fetched again
+        lib.connect(SERVER, KEY);
+        Net.sync(lib);
+        assertEquals("Opus 5", lib.record("tag-" + tag).getString("name"));
+        assertEquals(1, lib.record(id).getInt("tag:tag-" + tag));
+
         // A change made here while the answer was on its way is kept
         List<Library.Queued> none = lib.outbox();
         lib.update(id, "note", "mine");
