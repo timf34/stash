@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+.dev.vars
+android/build/
+android/signing/
+*.db*
+dist/
+check/
+stash-key.txt
+*.jks
+*.apk

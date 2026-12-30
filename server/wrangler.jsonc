@@ -1,0 +1,9 @@
+{
+  "name": "stash",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "../web", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // `npx wrangler d1 create stash` prints the real id to put here.
+  "d1_databases": [{ "binding": "DB", "database_name": "stash", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  "observability": { "enabled": true }
+}

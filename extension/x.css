@@ -1,0 +1,6 @@
+.stash-save { background: none; border: 0; color: rgb(113, 118, 123); cursor: pointer; width: 34px; height: 34px; margin-left: 4px; border-radius: 50%; display: inline-grid; place-items: center; align-self: center; flex: none; }
+.stash-save:hover { background: #2a8a7122; color: #2a8a71; }
+.stash-save[data-state=busy] { opacity: .5; }
+.stash-save[data-state=saved] { color: #2a8a71; }
+.stash-save[data-state=saved] path:first-child { fill: currentColor; }
+.stash-save[data-state=failed] { color: #d0483b; }

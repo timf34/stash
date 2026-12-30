@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Stash settings</title>
+<style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;max-width:440px;margin:12vh auto;padding:0 24px}h1{font-size:26px}label{display:block;margin:16px 0 6px;font-weight:600}input{width:100%;box-sizing:border-box;padding:11px;border:1px solid #8888;border-radius:10px;font:inherit}button{margin-top:18px;min-height:44px;padding:0 20px;border:0;border-radius:10px;background:#17453b;color:#fff;font:600 16px system-ui;cursor:pointer}</style>
+<h1>Connect to your Stash</h1>
+<p>Click the toolbar button or press <span id="keys"></span> to save the page you're on. Posts on X get their own save button.</p>
+<form><label for="url">Server address</label><input id="url" type="url" placeholder="https://stash.example.workers.dev" required>
+<label for="key">Password</label><input id="key" type="password" required><button>Connect</button></form>
+<p id="out" role="status"></p>
+<p id="x" hidden>Firefox hasn’t let Stash onto X yet, so posts there have no save button. <button type="button" id="allow">Allow on X</button></p><script src="options.js"></script></html>

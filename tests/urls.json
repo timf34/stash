@@ -1,0 +1,17 @@
+[
+ ["https://x.com/paulg/status/1234567890123?s=20&t=abc", "https://x.com/i/status/1234567890123"],
+ ["https://twitter.com/i/web/status/99", "https://x.com/i/status/99"],
+ ["https://mobile.twitter.com/a_b/status/42/photo/1", "https://x.com/i/status/42"],
+ ["http://www.Example.com/Essay/?utm_source=x&b=2&a=1&fbclid=zz#part", "https://example.com/Essay?b=2&a=1"],
+ ["https://open.substack.com/pub/astralcodexten/p/some-post?r=1ab&utm_medium=ios", "https://astralcodexten.substack.com/p/some-post"],
+ ["https://www.astralcodexten.com/p/some-post?r=1ab&s=w", "https://astralcodexten.com/p/some-post"],
+ ["https://shop.example.com/find?s=boots&t=2", "https://shop.example.com/find?s=boots&t=2"],
+ ["https://en.wikipedia.org/wiki/Café_(disambiguation)", "https://en.wikipedia.org/wiki/Caf%C3%A9_(disambiguation)"],
+ ["https://bücher.example/a b", "https://xn--bcher-kva.example/a%20b"],
+ ["https://example.com", "https://example.com"],
+ ["https://example.com:8443/a//", "https://example.com:8443/a"],
+ ["https://example.com/?q=100%&x=caf%C3%A9", "https://example.com?q=100%&x=caf%C3%A9"],
+ ["https://example.com/a?x=[1]|2", "https://example.com/a?x=[1]|2"],
+ ["ftp://example.com/x", null],
+ ["not a link", null]
+]
