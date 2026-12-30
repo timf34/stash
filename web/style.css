@@ -98,14 +98,15 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .tag.on { color: var(--pine); font-weight: 600; } .tag.on svg.i { fill: none; }
 @media (hover: hover) { .tag:hover { color: var(--ink); } }
 .head .tag { margin-top: 10px; font-size: 14.5px; }
-.icon.small svg.i { width: 19px; height: 19px; fill: none; }
 .row img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; background: var(--line); flex: none; }
 .row .side { display: flex; flex-direction: column; justify-content: center; margin-right: -10px; }
 .empty { padding: 56px 0; color: var(--soft); max-width: 42ch; }
 .empty strong { display: block; color: var(--ink); font: 600 20px/1.3 Literata, serif; margin-bottom: 6px; }
-.taghead { display: flex; align-items: center; gap: 2px; margin: 8px -10px 0; } .taghead h2 { flex: 1; min-width: 0; font: 650 21px/1.25 Literata, serif; margin: 0; }
-.tagrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 10px 0; text-align: left; border-bottom: 1px solid var(--line); font: 600 18px/1.32 Literata, serif; }
-.tagrow span:first-child { flex: 1; min-width: 0; } .tagrow .n { font: 14.5px/1 var(--ui); color: var(--soft); }
+.taghead { display: flex; align-items: center; gap: 2px; border-bottom: 1px solid var(--line); } .taghead .icon:first-child { margin-left: -14px; } .taghead .icon:last-child { margin-right: -10px; } .taghead h2 { flex: 1; min-width: 0; font: 650 21px/1.25 Literata, serif; margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; max-height: 142px; overflow: auto; }
+.chips button { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 40px; padding: 0 13px; border: 1px solid var(--line); border-radius: 20px; background: var(--raised); font-size: 14.5px; }
+.chips svg.i { width: 15px; height: 15px; flex: none; color: var(--soft); } .chips span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (hover: hover) { .chips button:hover { border-color: var(--soft); } } .chips button:focus-visible { outline-offset: -2px; border-radius: 20px; }
 .picks { max-height: 46vh; overflow: auto; margin: 0 -10px; }
 .pick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 6px 10px; text-align: left; border-radius: 10px; }
 .pick span { flex: 1; min-width: 0; } .pick svg.i { opacity: 0; color: var(--pine); stroke-width: 2.4; } .pick[aria-checked=true] { font-weight: 600; } .pick[aria-checked=true] svg.i { opacity: 1; }
@@ -160,7 +161,6 @@ dialog p { margin: 0 0 12px; } dialog .soft { color: var(--soft); font-size: 14.
 .gate h1 { font: 650 34px/1.1 Literata, serif; margin: 0 0 10px; }
 .gate form { display: grid; gap: 10px; margin-top: 22px; }
 .err { color: var(--bad); }
-@media (max-width: 430px) { .tabs { gap: 15px; font-size: 14.5px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .body .tw-ref { font: 600 .68em/1 var(--ui); vertical-align: super; text-decoration: none; padding: .35em .4em; margin: 0 .05em; border-radius: .4em; background: var(--line); }
 .body sup { line-height: 1; } .body sup a { text-decoration: none; padding: .3em; }
