@@ -59,14 +59,14 @@
   };
 
   // ---- preferences ----
-  const prefs = { theme: localStorage.getItem('theme') || 'auto', size: Number(localStorage.getItem('size')) || 19 };
-  function applyPrefs() {
-    const root = document.documentElement;
-    if (prefs.theme === 'auto') delete root.dataset.theme; else root.dataset.theme = prefs.theme;
-    root.style.setProperty('--size', `${prefs.size}px`);
-    localStorage.setItem('theme', prefs.theme); localStorage.setItem('size', prefs.size);
+  // Colours are in theme.js, because they have to be ready before the first paint.
+  let size = Number(localStorage.getItem('size')) || 19;
+  function setSize(v) {
+    size = Math.min(30, Math.max(14, v));
+    document.documentElement.style.setProperty('--size', `${size}px`);
+    localStorage.setItem('size', size);
   }
-  applyPrefs();
+  setSize(size);
 
   // ---- library ----
   const TABS = [['library', 'To read'], ['fav', 'Favourites'], ['archive', 'Archive'], ['highlights', 'Highlights']];
@@ -261,13 +261,28 @@
     try { if (Store.native) Store.native.copy(text); else await navigator.clipboard.writeText(text); toast('Copied'); } catch { toast('Copying was blocked by the browser'); }
   }
   function looks() {
-    const pick = (label, field, options) => {
-      const wrap = h('div', {});
-      const redraw = () => wrap.replaceChildren(...options.map(([v, t, name]) => h('button', { 'aria-pressed': field === 'theme' ? String(prefs.theme === v) : null, 'aria-label': name || null, onclick: () => { if (field === 'theme') prefs.theme = v; else prefs.size = Math.min(30, Math.max(14, prefs.size + v)); applyPrefs(); redraw(); } }, t)));
-      redraw();
-      return h('div', { class: 'set' }, label, wrap);
+    const { THEMES, look, set } = Look;
+    const nameOf = (group) => THEMES[group].find(([v]) => v === look[group])[1];
+    const modes = h('div', {}); const papers = h('div', {}); const hint = h('p', { class: 'soft' });
+    const redraw = () => {
+      const on = (group) => look.mode === 'auto' || look.mode === group;
+      modes.replaceChildren(...[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([v, label]) => h('button', { 'aria-pressed': String(look.mode === v), onclick: () => change({ mode: v }) }, label)));
+      // Picking a colour always shows it at once, so a dark one leaves auto if the phone is light just now.
+      papers.replaceChildren(...['light', 'dark'].map((group) => h('div', { class: 'papers', role: 'group', 'aria-label': `${group === 'light' ? 'Light' : 'Dark'} colours` }, THEMES[group].map(([v, label]) => h('button', {
+        'data-theme': v, 'aria-pressed': String(on(group) && look[group] === v),
+        onclick: () => change({ [group]: v, mode: look.mode === 'auto' && THEMES[group].some(([x]) => x === document.documentElement.dataset.theme) ? 'auto' : group }),
+      }, h('span', {}, label))))));
+      hint.textContent = look.mode === 'auto' ? `Follows your device: ${nameOf('light')} when it’s light, ${nameOf('dark')} when it’s dark.` : `Always ${nameOf(look.mode)}. Auto switches between your light and dark picks.`;
     };
-    sheet('Reading', pick('Text size', 'size', [[-1, 'A−', 'Smaller text'], [1, 'A+', 'Larger text']]), pick('Theme', 'theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]));
+    const change = (c) => {
+      const at = document.activeElement?.textContent;
+      set(c); redraw();
+      [...d.querySelectorAll('button')].find((b) => b.textContent === at)?.focus({ preventScroll: true });
+    };
+    const d = sheet('Reading', h('div', { class: 'set' }, 'Text size', h('div', {}, h('button', { 'aria-label': 'Smaller text', onclick: () => setSize(size - 1) }, 'A−'), h('button', { 'aria-label': 'Larger text', onclick: () => setSize(size + 1) }, 'A+'))),
+      h('div', { class: 'set' }, 'Colours', modes), papers, hint);
+    d.classList.add('looks');
+    redraw();
   }
 
   async function fillBody(o) {

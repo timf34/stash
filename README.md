@@ -33,6 +33,7 @@ To use a Linux server instead of Cloudflare (Node 22.13+, behind HTTPS):
 | Android build | `android/build.sh` (Ubuntu packages listed in the file, no Android Studio) |
 | Android tests | `android/test.sh` |
 | Web and extension tests | `./package.sh && node tests/browser.mjs` |
+| Colour themes | `node tests/themes.mjs` |
 | Run locally | `APP_TOKEN=local-key-local-key node server/node.mjs`, then http://localhost:8787 |
 
 Put your own signing key in `android/signing/` (`stash.jks` and `password.txt`) and keep it. Updates only install over the existing app when signed with that same key. Don't publish it.
