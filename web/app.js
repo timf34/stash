@@ -19,7 +19,7 @@
     star: 'M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.600 9.700l5.800-.8z',
     archive: 'M4 5h16v4H4zM5.500 9v10h13V9M10 13h4', back: 'M15 5l-7 7 7 7', plus: 'M12 5v14M5 12h14',
     gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5', out: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
-    tag: 'M4 4h7.500l8.500 8.500-7.500 7.500L4 11.500zM8 8h.01', check: 'M5 12.500l4.500 4.500L19 7.500',
+    tag: 'M4 4h7.500l8.500 8.500-7.500 7.500L4 11.500zM8 8h.01', check: 'M5 12.500l4.500 4.500L19 7.500', note: 'M4 5h16v11h-8l-4.500 4v-4H4zM8 9h8M8 12h5',
     more: 'M5 12h.01M12 12h.01M19 12h.01', type: 'M4 18L9 6l5 12M5.800 14h6.400M16 18l2.500-6 2.500 6M17 16h3', search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4.500 4.500',
   };
   function icon(name) {
@@ -166,7 +166,7 @@
     if (tab === 'highlights' && !tagId) {
       const all = highlights().filter((x) => Store.records.get(x.item_id) && !Store.records.get(x.item_id).deleted)
         .filter((x) => !q || `${x.quote} ${x.note || ''} ${titleOf(Store.records.get(x.item_id))}`.toLowerCase().includes(q)).sort((a, b) => b.created_at - a.created_at);
-      if (all.length) return h('div', {}, all.map((x) => h('button', { class: 'hl', onclick: () => go(`item/${x.item_id}/${x.id}`) }, h('q', {}, x.shown || x.quote), x.note ? h('p', { class: 'own' }, x.note) : null, h('div', { class: 'from' }, titleOf(Store.records.get(x.item_id))))));
+      if (all.length) return h('div', {}, all.map((x) => h('button', { class: 'hl', onclick: () => go(`item/${x.item_id}/${x.id}`) }, h('q', {}, x.shown || x.quote), x.note?.trim() ? h('div', { class: 'own' }, h('span', { role: 'img', 'aria-label': 'Your note:' }, icon('note')), h('p', {}, x.note.trim())) : null, h('div', { class: 'from' }, titleOf(Store.records.get(x.item_id))))));
     } else {
       const all = items().filter((r) => (tagId ? r[`tag:${tagId}`] && (!q || matches(r, q)) : q ? matches(r, q) && (tab !== 'fav' || r.fav) : tab === 'fav' ? r.fav : tab === 'archive' ? r.archived : !r.archived)).sort((a, b) => b.saved_at - a.saved_at);
       if (all.length) return h('ul', { class: 'list' }, all.map(row));

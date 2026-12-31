@@ -68,7 +68,7 @@ try {
   // different fields changed on two devices: both kept, older note loses
   await api('/api/sync', { since: 0, ops: [{ type: 'item', id: rec.id, at: Date.now() - 6e5, set: { note: 'stale', archived: 0 } }, { type: 'item', id: rec.id, at: Date.now(), set: { progress: 0.5 } }] });
   rec = (await all()).find((r) => r.id === rec.id); ok(rec.note === 'Written offline' && rec.progress === 0.5, 'late changes from another device don’t overwrite newer ones');
-  await p2.getByRole('tab', { name: 'Highlights' }).click(); await p2.getByText('Worth quoting').waitFor(); await p2.screenshot({ path: join(shots, 'phone-highlights.png') });
+  await p2.getByRole('tab', { name: 'Highlights' }).click(); await p2.getByText('Worth quoting').waitFor(); ok(await p2.locator('.hl').count() === 2 && await p2.locator('.hl', { has: p2.getByRole('img', { name: 'Your note' }) }).count() === 1 && await p2.locator('.hl', { hasText: 'Worth quoting' }).getByRole('img', { name: 'Your note' }).isVisible(), 'only highlights with a note are marked as having one'); await p2.screenshot({ path: join(shots, 'phone-highlights.png') });
   await p2.getByRole('tab', { name: 'To read' }).click(); await p2.screenshot({ path: join(shots, 'phone-library.png') });
   ok(await p2.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits a phone screen');
   await p2.locator('.row', { hasText: 'On Keeping' }).getByLabel('Archive').click(); await p2.getByRole('button', { name: 'Undo' }).click(); await p2.locator('.row', { hasText: 'On Keeping' }).waitFor(); ok(true, 'archive can be undone');

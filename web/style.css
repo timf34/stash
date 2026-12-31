@@ -113,7 +113,8 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .pick:focus-visible { outline-offset: -2px; } @media (hover: hover) { .pick:hover { background: var(--line); } }
 .hl { padding: 18px 0; border-bottom: 1px solid var(--line); display: block; width: 100%; text-align: left; }
 .hl q { white-space: pre-wrap; font: 17px/1.55 Literata, serif; quotes: none; background: var(--mark); color: var(--mark-ink); box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 1px 3px; }
-.hl .own { margin: 8px 0 0; white-space: pre-wrap; }
+.hl .own { display: flex; gap: 9px; margin-top: 12px; padding: 1px 0 1px 11px; border-left: 3px solid var(--pine); }
+.hl .own svg.i { width: 19px; height: 19px; margin-top: 2px; color: var(--pine); } .hl .own p { flex: 1; min-width: 0; margin: 0; white-space: pre-wrap; }
 .hl .from { margin-top: 8px; font-size: 13.5px; color: var(--soft); }
 
 .reader { max-width: 700px; margin: 0 auto; padding: 0 22px calc(140px + env(safe-area-inset-bottom)); }
