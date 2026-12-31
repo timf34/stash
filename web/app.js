@@ -55,8 +55,9 @@
   }
   const flip = (r, field, on, off) => {
     const was = r[field] ? 1 : 0;
+    const read = field === 'archived' && was ? { archived_at: r.archived_at || 0 } : {}; // undo keeps the day it was read
     Store.update(r.id, { [field]: was ? 0 : 1 });
-    if (on) toast(was ? off : on, () => Store.update(r.id, { [field]: was }));
+    if (on) toast(was ? off : on, () => Store.update(r.id, { [field]: was, ...read }));
   };
 
   // ---- preferences ----
@@ -409,6 +410,95 @@
     open = null; selBar.hidden = true;
   }
 
+  // ---- reading stats ----
+  // Read means archived. Something deleted after it was read still counts.
+  const WEEKS = 53; const BARS = 12;
+  const dayOf = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  const plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); // by calendar, so clock changes don't matter
+  const count = (n, one, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+  const short = (n) => (n < 1000 ? String(n) : `${(n / 1000).toFixed(n < 9950 ? 1 : 0).replace(/\.0$/, '')}k`);
+  const dayMonth = (d) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const level = (n) => (n < 3 ? n : n < 5 ? 3 : 4);
+  function readingDays() {
+    const days = new Map();
+    for (const r of Store.records.values()) {
+      if (r.type !== 'item' || !r.archived || !r.archived_at) continue;
+      const k = dayOf(new Date(r.archived_at));
+      const d = days.get(k) || { n: 0, words: 0 };
+      d.n++; d.words += r.words || 0; days.set(k, d);
+    }
+    return days;
+  }
+  let shownStats = ''; // what the page was drawn from, so syncing doesn't redraw it under a finger
+  function drawStats() {
+    const days = readingDays();
+    const today = plus(new Date(), 0);
+    const now = JSON.stringify([dayOf(today), ...days]);
+    if (now === shownStats && app.querySelector('.stats')) return;
+    shownStats = now;
+    const at = (d) => days.get(dayOf(d)) || { n: 0, words: 0 };
+    const monday = plus(today, -((today.getDay() + 6) % 7));
+    const start = plus(monday, -7 * (WEEKS - 1));
+    const all = []; // one per day, oldest first
+    for (let d = start; d <= today; d = plus(d, 1)) all.push({ d, ...at(d) });
+    const first = all.findIndex((x) => x.n);
+    const page = (...body) => app.replaceChildren(h('div', { class: 'stats' }, h('div', { class: 'taghead' }, iconBtn('back', 'Back', () => (cameFromList ? history.back() : go(''))), h('h2', {}, 'Reading stats')), ...body));
+    if (first < 0) { page(h('div', { class: 'empty' }, h('strong', {}, 'Nothing read yet'), 'Archive something when you’ve finished it, and it’s counted here.')); return; }
+
+    const sum = (list, k) => list.reduce((t, x) => t + x[k], 0);
+    const span = all.length - first;
+    const read = sum(all, 'n'); const words = sum(all, 'words');
+    const perDay = read / span;
+    const figure = (value, label) => h('div', {}, h('dt', {}, label), h('dd', {}, value));
+    const figures = h('dl', { class: 'figures' }, figure(read.toLocaleString(), 'Read'), figure(short(words), 'Words'),
+      figure(perDay < 10 ? perDay.toFixed(1).replace(/\.0$/, '') : Math.round(perDay).toLocaleString(), 'Read a day'), figure(short(Math.round(words / span)), 'Words a day'));
+    const since = h('p', { class: 'soft' }, first ? `Averages are per day since ${all[first].d.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}.` : 'Totals and averages are for the past year.');
+
+    // Marks share one line of text that says what the pointer, finger or keyboard is on.
+    const chart = (marks, say, step) => {
+      const out = h('p', { class: 'readout', role: 'status' });
+      const show = (i, focus) => {
+        marks.forEach((m, j) => { m.tabIndex = i === j ? 0 : -1; m.classList.toggle('at', i === j); });
+        out.textContent = say(i); if (focus) marks[i].focus();
+      };
+      marks.forEach((m, i) => {
+        m.setAttribute('aria-label', say(i));
+        m.addEventListener('pointerenter', () => show(i)); m.addEventListener('click', () => show(i));
+        m.addEventListener('keydown', (e) => {
+          const to = i + ({ ArrowLeft: -step, ArrowRight: step, ArrowUp: step > 1 ? -1 : 0, ArrowDown: step > 1 ? 1 : 0 }[e.key] || 0);
+          if (to !== i && marks[to]) { e.preventDefault(); show(to, true); }
+        });
+      });
+      show(marks.length - 1);
+      return out;
+    };
+
+    const cells = all.map((x) => h('button', { class: 'cell', 'data-l': String(level(x.n)) }));
+    const dayText = (i) => { const x = all[i]; return `${x.d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}: ${x.n ? `${x.n} read, ${count(x.words, 'word')}` : 'nothing read'}`; };
+    const cols = Array.from({ length: WEEKS }, (_, w) => {
+      const d = all[w * 7].d; const before = w && all[w * 7 - 7].d;
+      // The first month is named only when it has room before the next one.
+      const named = w ? d.getMonth() !== before.getMonth() : all[14].d.getMonth() === d.getMonth();
+      return h('div', { class: 'week' }, h('span', { class: 'month', 'aria-hidden': 'true' }, named ? d.toLocaleDateString(undefined, { month: 'short' }) : ''), cells.slice(w * 7, w * 7 + 7));
+    });
+    const grid = h('div', { class: 'grid', role: 'group', 'aria-label': 'Read each day, past year' }, cols);
+    const key = h('div', { class: 'key', 'aria-hidden': 'true' }, 'Less', [0, 1, 2, 3, 4].map((l) => h('i', { class: 'cell', 'data-l': String(l) })), 'More');
+    const dayLine = chart(cells, dayText, 7);
+
+    const weeks = Array.from({ length: BARS }, (_, i) => { const from = all.length - 1 - ((today.getDay() + 6) % 7) - 7 * (BARS - 1 - i); const list = all.slice(from, from + 7); return { d: all[from].d, n: sum(list, 'n'), words: sum(list, 'words') }; });
+    const most = Math.max(...weeks.map((w) => w.words)); const top = weeks.findIndex((w) => w.words === most);
+    const bars = weeks.map((w, i) => {
+      const bar = h('i', {}); bar.style.height = most ? `${(w.words / most) * 100}%` : '0'; if (w.words) bar.classList.add('some');
+      return h('button', { class: 'col' }, h('span', { class: 'plot' }, most && (i === top || i === BARS - 1) && w.words ? h('b', {}, short(w.words)) : null, bar), h('small', {}, (BARS - 1 - i) % 3 ? '' : dayMonth(w.d)));
+    });
+    const weekLine = chart(bars, (i) => `Week of ${weeks[i].d.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}: ${count(weeks[i].words, 'word')}, ${weeks[i].n} read`, 1);
+
+    page(figures, since, h('h3', {}, 'Each day'),
+      h('div', { class: 'year' }, h('div', { class: 'names', 'aria-hidden': 'true' }, ['Mon', '', 'Wed', '', 'Fri', '', ''].map((x) => h('span', {}, x))), grid), h('div', { class: 'under' }, dayLine, key),
+      h('h3', {}, 'Words each week'), h('div', { class: 'bars', role: 'group', 'aria-label': 'Words each week, past 12 weeks' }, bars), weekLine);
+    grid.scrollLeft = grid.scrollWidth; // the latest weeks, when a year doesn't fit
+  }
+
   // ---- settings ----
   function settings() {
     const n = Store.pending;
@@ -419,7 +509,7 @@
       const d = sheet('Settings', h('p', { class: 'soft' }, cfg.url ? `Syncing with ${cfg.url}. ${n ? `${n} change${n > 1 ? 's' : ''} waiting to send.` : 'Everything is sent.'}` : 'Everything is on this phone only. Connect your server to read on your laptop too.'),
         h('div', { class: 'bar' }, url), h('div', { class: 'bar' }, k),
         h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => { if (Store.native.setConfig(url.value.trim(), k.value.trim())) { d.close(); toast('Connected. Syncing now.'); } else toast('Use an https:// address and your key'); } }, 'Save and sync')),
-        h('div', { class: 'actions' }, h('button', { class: 'btn quiet', onclick: () => { d.close(); looks(); } }, 'Text size and theme')));
+        h('div', { class: 'actions' }, h('button', { class: 'btn quiet', onclick: () => { d.close(); looks(); } }, 'Text size and theme'), h('button', { class: 'btn quiet', onclick: () => { d.close(); go('stats'); } }, 'Reading stats')));
       return;
     }
     const pair = `${location.origin}/#pair=${encodeURIComponent(Store.key())}`;
@@ -428,7 +518,7 @@
     const show = h('button', { class: 'btn', onclick: () => { img.hidden = false; show.hidden = true; } }, 'Show phone code');
     const d = sheet('Settings', h('p', { class: 'soft' }, n ? `${n} change${n > 1 ? 's' : ''} waiting to send.` : 'Everything is synced.'),
       h('p', {}, 'Install Stash on your phone, then scan this code with its camera to connect it. The code contains your key, so don’t share it.'), img,
-      h('div', { class: 'actions' }, show, h('button', { class: 'btn quiet', onclick: () => { d.close(); looks(); } }, 'Text size and theme'),
+      h('div', { class: 'actions' }, show, h('button', { class: 'btn quiet', onclick: () => { d.close(); looks(); } }, 'Text size and theme'), h('button', { class: 'btn quiet', onclick: () => { d.close(); go('stats'); } }, 'Reading stats'),
         h('button', { class: 'btn bad', onclick: () => (Store.pending && !confirmLeave(d) ? null : Store.signOut()) }, 'Sign out')));
   }
   function confirmLeave(d) {
@@ -465,6 +555,7 @@
     last = path;
     document.querySelectorAll('dialog').forEach((d) => d.close());
     if (kind === 'item' && id) { drawReader(id, focus); return; }
+    if (kind === 'stats') { shownStats = ''; drawStats(); scrollTo(0, 0); return; }
     tagId = kind === 'tag' ? id || '' : '';
     if (opened) { scrolls[path] = 0; searching = false; query = ''; }
     listPath = tagId ? path : '';
@@ -480,6 +571,7 @@
       else if (r?.content_at) paint(open.body, open.id);
       return;
     }
+    if (app.querySelector('.stats')) { drawStats(); return; }
     if (app.querySelector('.shell')) {
       // Redrawing while someone types a search would drop their cursor.
       if (document.activeElement?.type === 'search') { listEl.replaceChildren(listBody()); return; }
@@ -504,7 +596,7 @@
     const d = document.querySelector('dialog'); if (d) { d.close(); return true; }
     if (open) { go(listPath); return true; }
     if (searching) { searching = false; query = ''; draw(); return true; }
-    if (tagId) { go(''); return true; }
+    if (tagId || app.querySelector('.stats')) { go(''); return true; }
     return false;
   };
   route();

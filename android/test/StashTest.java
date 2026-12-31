@@ -111,6 +111,31 @@ public class StashTest {
         assertEquals("text", only(lib).getString("kind"));
     }
 
+    @Test public void archivingNotesTheDay() throws Exception {
+        String id = lib.saveShared("https://example.com/day", null);
+        long before = System.currentTimeMillis();
+        lib.update(id, "archived", 1);
+        long day = only(lib).getLong("archived_at");
+        assertTrue(day >= before && day <= System.currentTimeMillis());
+        lib.update(id, "archived", 0);
+        assertEquals(0, only(lib).getLong("archived_at"));
+        lib.apply(new JSONObject().put("type", "item").put("id", id).put("at", day + 9).put("set", new JSONObject().put("archived", 1).put("archived_at", day)));
+        assertEquals("undo keeps the old day", day, only(lib).getLong("archived_at"));
+
+        // The day survives moving to a server, which sends one change per item, dated when it was saved.
+        lib.connect(SERVER, KEY);
+        Net.sync(lib);
+        assertEquals(day, lib.record(id).getLong("archived_at"));
+
+        // An app updated from before this existed asks for everything once more, and only once.
+        android.content.SharedPreferences p = RuntimeEnvironment.application.getSharedPreferences("stash", 0);
+        assertTrue(lib.cursor() > 0);
+        p.edit().remove("archive_dates").commit();
+        open(); assertEquals(0, lib.cursor());
+        Net.sync(lib); long cursor = lib.cursor(); assertTrue(cursor > 0);
+        open(); assertEquals(cursor, lib.cursor());
+    }
+
     @Test public void howLongASaveTakes() throws Exception {
         lib.saveShared("https://example.com/warm", null);
         long t = System.nanoTime();

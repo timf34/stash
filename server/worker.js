@@ -4,7 +4,7 @@
 
 const FIELDS = {
   item: ['url', 'kind', 'hint', 'title', 'author', 'site', 'excerpt', 'image', 'words', 'published',
-    'saved_at', 'fav', 'archived', 'deleted', 'note', 'progress', 'status'],
+    'saved_at', 'fav', 'archived', 'archived_at', 'deleted', 'note', 'progress', 'status'],
   highlight: ['item_id', 'quote', 'shown', 'pos', 'note', 'created_at', 'deleted'],
   tag: ['name', 'created_at', 'deleted'],
 };
@@ -114,12 +114,24 @@ function mergeOp(row, op) {
     if ((next.ts[field] || 0) > op.at) continue;
     next.data[field] = op.set[field];
     next.ts[field] = op.at;
+    // The day something was read, for the stats page. Clients rarely send it: it is when the change was made.
+    if (field === 'archived' && !('archived_at' in op.set)) {
+      next.data.archived_at = op.set.archived ? op.at : 0;
+      next.ts.archived_at = op.at;
+    }
   }
   if (op.type === 'content' && (next.ts.content || 0) <= op.at) {
     next.data.content_at = op.at;
     next.ts.content = op.at;
   }
   return next;
+}
+
+// Things archived before archived_at existed still have the time of that change.
+function outgoing(row) {
+  const data = JSON.parse(row.data);
+  if (data.archived && !data.archived_at) data.archived_at = JSON.parse(row.ts).archived || 0;
+  return data;
 }
 
 async function sync(req, env) {
@@ -158,7 +170,7 @@ async function sync(req, env) {
 
   const since = Number(body.since) || 0;
   let { results: changed } = await env.DB.prepare(
-    'SELECT rev, data FROM records WHERE rev > ? ORDER BY rev LIMIT ?',
+    'SELECT rev, data, ts FROM records WHERE rev > ? ORDER BY rev LIMIT ?',
   ).bind(since, PAGE + 1).all();
   const more = changed.length > PAGE;
   if (more) {
@@ -168,7 +180,7 @@ async function sync(req, env) {
     changed = whole.length ? whole : changed;
   }
   return json({
-    records: changed.map((r) => JSON.parse(r.data)),
+    records: changed.map(outgoing),
     cursor: changed.length ? changed[changed.length - 1].rev : since,
     more,
     accepted: ops.length,

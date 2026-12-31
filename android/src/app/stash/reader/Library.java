@@ -28,6 +28,8 @@ final class Library extends SQLiteOpenHelper {
     private Library(Context c) {
         super(c, "stash.db", null, 1);
         prefs = c.getSharedPreferences("stash", Context.MODE_PRIVATE);
+        // Fetch every record once more, to learn when older things were archived.
+        if (!prefs.getBoolean("archive_dates", false)) prefs.edit().putLong("cursor", 0).putBoolean("archive_dates", true).commit();
     }
 
     @Override public void onConfigure(SQLiteDatabase db) {
@@ -73,6 +75,8 @@ final class Library extends SQLiteOpenHelper {
         JSONObject set = op.getJSONObject("set");
         for (Iterator<String> it = set.keys(); it.hasNext(); ) { String k = it.next(); record.put(k, set.get(k)); }
         if (type.equals("content")) record.put("content_at", op.getLong("at"));
+        // The day it was read, for the stats page. The server and the web page work it out in the same way.
+        if (set.has("archived") && !set.has("archived_at")) record.put("archived_at", set.optInt("archived") != 0 ? op.getLong("at") : 0);
     }
 
     /** Saves whatever another app shared. Returns the item's id. */
