@@ -24,6 +24,7 @@ To use a Linux server instead of Cloudflare (Node 22.13+, behind HTTPS):
 - Sharing on Android writes the link to disk before the "Saved" card is drawn. Sending it and fetching the text happen afterwards, and are retried by Android until they work.
 - Every change carries a time per field, so edits made offline on two devices merge.
 - Each tag is a record of its own, and an item has one field per tag (`tag:<id>`), so tags added on two devices are both kept.
+- Reading stats (in Settings) count something as read on the day it was archived. The server, the phone and the web page each note that day (`archived_at`) when the change is made.
 - Pages are turned into articles on the phone, in the extension or in the web page, never on the server (the free plan allows very little computing per request).
 - An item's id is a hash of its tidied link, so saving the same thing twice gives one item. `web/core.js` and `UrlTools.java` must agree on that; `tests/urls.json` checks it.
 
@@ -35,6 +36,7 @@ To use a Linux server instead of Cloudflare (Node 22.13+, behind HTTPS):
 | Android tests | `android/test.sh` |
 | Web and extension tests | `./package.sh && node tests/browser.mjs` |
 | Colour themes | `node tests/themes.mjs` |
+| Reading stats | `node tests/stats.mjs` |
 | Run locally | `APP_TOKEN=local-key-local-key node server/node.mjs`, then http://localhost:8787 |
 
 Put your own signing key in `android/signing/` (`stash.jks` and `password.txt`) and keep it. Updates only install over the existing app when signed with that same key. Don't publish it.

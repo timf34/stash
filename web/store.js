@@ -14,6 +14,8 @@
     const type = op.type === 'content' ? 'item' : op.type;
     const rec = records.get(op.id) || { id: op.id, type };
     Object.assign(rec, op.set);
+    // The server and the phone work this out in the same way.
+    if ('archived' in op.set && !('archived_at' in op.set)) rec.archived_at = op.set.archived ? op.at : 0;
     if (op.type === 'content') rec.content_at = op.at;
     records.set(op.id, rec);
   }
