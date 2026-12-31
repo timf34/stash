@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The colour the phone shows while the app starts, one per theme in web/style.css. -->
+<resources>
+  <style name="Start_mist" parent="@style/App"><item name="android:windowSplashScreenBackground">#F6F8F7</item></style>
+  <style name="Start_ivory" parent="@style/App"><item name="android:windowSplashScreenBackground">#FBF7EE</item></style>
+  <style name="Start_cream" parent="@style/App"><item name="android:windowSplashScreenBackground">#F6ECD6</item></style>
+  <style name="Start_sepia" parent="@style/App"><item name="android:windowSplashScreenBackground">#ECDCBD</item></style>
+  <style name="Start_blush" parent="@style/App"><item name="android:windowSplashScreenBackground">#F9E9DF</item></style>
+  <style name="Start_newsprint" parent="@style/App"><item name="android:windowSplashScreenBackground">#E9E7E1</item></style>
+  <style name="Start_forest" parent="@style/App"><item name="android:windowSplashScreenBackground">#121615</item></style>
+  <style name="Start_charcoal" parent="@style/App"><item name="android:windowSplashScreenBackground">#1F1E1C</item></style>
+  <style name="Start_coffee" parent="@style/App"><item name="android:windowSplashScreenBackground">#241A13</item></style>
+  <style name="Start_midnight" parent="@style/App"><item name="android:windowSplashScreenBackground">#0F1626</item></style>
+  <style name="Start_ink" parent="@style/App"><item name="android:windowSplashScreenBackground">#0B0A09</item></style>
+  <style name="Start_black" parent="@style/App"><item name="android:windowSplashScreenBackground">#000000</item></style>
+</resources>

@@ -6,7 +6,12 @@ const FIELDS = {
   item: ['url', 'kind', 'hint', 'title', 'author', 'site', 'excerpt', 'image', 'words', 'published',
     'saved_at', 'fav', 'archived', 'deleted', 'note', 'progress', 'status'],
   highlight: ['item_id', 'quote', 'shown', 'pos', 'note', 'created_at', 'deleted'],
+  tag: ['name', 'created_at', 'deleted'],
 };
+// Whether an item has a tag is a field of its own ("tag:<id>", 1 or 0), so tags added on two
+// devices at once are both kept, and renaming a tag changes one record.
+const TAG_FIELD = /^tag:[\w-]{8,64}$/;
+const fieldsOf = (type, set) => (type === 'item' ? [...FIELDS.item, ...Object.keys(set).filter((k) => TAG_FIELD.test(k))] : FIELDS[type]);
 const MAX_HTML = 1_500_000;
 const PAGE = 500;
 const CORS = {
@@ -97,14 +102,14 @@ async function checkKey(req, env) {
 
 const validOp = (op) => op && typeof op.id === 'string' && op.id.length >= 8 && op.id.length <= 64
   && Number.isFinite(op.at) && op.set && typeof op.set === 'object'
-  && ['item', 'highlight', 'content'].includes(op.type);
+  && ['item', 'highlight', 'tag', 'content'].includes(op.type);
 
 // Each field keeps its own timestamp, so a note written on the laptop and a favourite
 // set on an offline phone both survive.
 function mergeOp(row, op) {
   const type = op.type === 'content' ? 'item' : op.type;
   const next = row || { id: op.id, type, data: { id: op.id, type }, ts: {} };
-  for (const field of FIELDS[type]) {
+  for (const field of fieldsOf(type, op.set)) {
     if (!(field in op.set)) continue;
     if ((next.ts[field] || 0) > op.at) continue;
     next.data[field] = op.set[field];
